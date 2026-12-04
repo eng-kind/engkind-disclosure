@@ -1,13 +1,13 @@
 {
- "last_run": "2026-12-04T15:30:48+09:00",
+ "last_run": "2026-12-04T16:00:55+09:00",
  "ok": true,
  "dates": [
   "2026-12-04"
  ],
- "fetched_rows": 239,
- "new_rows": 24,
- "message": "신규 24건",
+ "fetched_rows": 314,
+ "new_rows": 75,
+ "message": "신규 75건",
  "http_status": null,
- "last_success": "2026-12-04T15:30:48+09:00",
+ "last_success": "2026-12-04T16:00:55+09:00",
  "consecutive_failures": 0
 }

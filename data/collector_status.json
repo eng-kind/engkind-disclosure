@@ -1,14 +1,14 @@
 {
- "last_run": "2026-12-08T09:00:51+09:00",
- "ok": true,
+ "last_run": "2026-12-08T09:30:54+09:00",
+ "ok": false,
  "dates": [
   "2026-12-07",
   "2026-12-08"
  ],
- "fetched_rows": 104,
- "new_rows": 2,
- "message": "신규 2건",
- "http_status": null,
+ "fetched_rows": 0,
+ "new_rows": 0,
+ "message": "KIND가 접속을 거부했습니다 (HTTP 403)",
+ "http_status": 403,
  "last_success": "2026-12-08T09:00:51+09:00",
- "consecutive_failures": 0
+ "consecutive_failures": 1
 }

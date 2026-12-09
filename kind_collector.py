@@ -30,6 +30,7 @@ VIEWER_URL = f"{KIND_BASE}/common/disclsviewer.do?method=search&acptno={{acptno}
 PAGE_SIZE = 100
 MAX_PAGES = 40
 PAGE_DELAY_SECONDS = 1.5
+SAFE_TAIL = 10  # 이미 본 공시가 페이지 끝에 이만큼 연속으로 나와야 다음 페이지를 생략
 CONTACT = "engkind@krx.co.kr"
 HEADERS = {
     # 정체를 숨기지 않는다. KRX IT에 허용을 요청할 때 이 값으로 식별할 수 있다.
@@ -182,7 +183,10 @@ def should_have_rows(date_str: str) -> bool:
 
 
 def fetch_date(session: requests.Session, date_str: str, debug_dir: Optional[Path],
-               max_pages: int = MAX_PAGES) -> Tuple[List[Dict[str, Any]], int]:
+               max_pages: int = MAX_PAGES, known: Optional[set] = None) -> Tuple[List[Dict[str, Any]], int]:
+    """known: 이미 저장된 접수번호. 목록은 최신순이므로 저장된 공시가 나오면
+    그 뒤는 모두 이미 본 공시라 다음 페이지를 읽지 않는다(KIND 요청 최소화)."""
+    known = known or set()
     collected, seen = [], set()
     for page in range(1, max_pages + 1):
         page_html = _post_page(session, date_str, page)
@@ -192,8 +196,13 @@ def fetch_date(session: requests.Session, date_str: str, debug_dir: Optional[Pat
         rows = parse_list_page(page_html, date_str)
         fresh = [r for r in rows if r["접수번호"] not in seen]
         seen.update(r["접수번호"] for r in fresh)
-        collected.extend(fresh)
-        if len(rows) < PAGE_SIZE or not fresh:
+        collected.extend(r for r in fresh if r["접수번호"] not in known)
+        # 페이지 맨 끝 SAFE_TAIL건이 연속으로 모두 저장된 공시일 때만 멈춘다.
+        # 같은 분 공시는 조회할 때마다 순서가 조금씩 바뀔 수 있어, 새 공시가
+        # 페이지 경계 너머로 밀려도 놓치지 않도록 여유를 둔다.
+        tail = rows[-SAFE_TAIL:]
+        reached_known = bool(known) and len(tail) == SAFE_TAIL and all(r["접수번호"] in known for r in tail)
+        if len(rows) < PAGE_SIZE or not fresh or reached_known:
             if page == 1 and not rows and should_have_rows(date_str):
                 # 평일 장중인데 공시가 한 건도 읽히지 않는다 → 화면 구조가 바뀌었을 가능성
                 raise KindBlocked("KIND 화면에서 공시 행을 찾지 못했습니다 (평일 장중 0건 — 화면 구조 변경 가능성)",
@@ -215,6 +224,13 @@ def cmd_fetch(args) -> int:
             # 정오 전 실행에서는 전날 목록도 확인한다. 최신순이라 늦은 공시는 첫 페이지에 있다.
             plan.insert(0, ((now.date() - timedelta(days=1)).isoformat(), 1))
     dates = [d for d, _ in plan]
+    known = set()
+    if getattr(args, "known", None) and Path(args.known).exists():
+        try:
+            state = json.loads(Path(args.known).read_text(encoding="utf-8"))
+            known = {r.get("접수번호") for r in state.get("rows", []) if r.get("접수번호")}
+        except (ValueError, OSError):
+            known = set()
     debug_dir = Path(args.debug_dir) if args.debug_dir else None
     result = {"ok": False, "checked_at": now.isoformat(), "dates": dates,
               "rows": [], "pages": {}, "error": "", "http_status": None}
@@ -226,7 +242,7 @@ def cmd_fetch(args) -> int:
         except requests.RequestException:
             pass
         for date_str, max_pages in plan:
-            rows, pages = fetch_date(session, date_str, debug_dir, max_pages)
+            rows, pages = fetch_date(session, date_str, debug_dir, max_pages, known)
             result["rows"].extend(rows)
             result["pages"][date_str] = pages
             time.sleep(PAGE_DELAY_SECONDS)
@@ -325,6 +341,7 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True)
     p.add_argument("--date")
     p.add_argument("--debug-dir")
+    p.add_argument("--known", help="이미 저장된 누적 파일(접수번호 대조용)")
     p.set_defaults(func=cmd_fetch)
     m = sub.add_parser("merge")
     m.add_argument("--fetched", required=True)

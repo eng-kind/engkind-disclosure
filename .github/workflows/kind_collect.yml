@@ -1,7 +1,7 @@
 name: KIND 공시 30분 확인
 
 on:
-  # 주 실행: cron-job.org가 30분마다 '지금 실행' 신호(workflow_dispatch)를 보냅니다.
+  # 주 실행: cron-job.org가 정해진 간격(평일 장중 10분 등)마다 '지금 실행' 신호(workflow_dispatch)를 보냅니다.
   workflow_dispatch: {}
   # 예비 실행: 외부 신호가 끊겨도 완전히 멈추지 않도록 2시간마다 한 번 GitHub 자체 예약으로도 실행합니다.
   # (GitHub 자체 예약은 붐비면 늦어지거나 건너뛰므로 주 실행으로 쓰지 않습니다.)
@@ -38,10 +38,17 @@ jobs:
 
       - run: pip install -r app/requirements-collector.txt
 
+      - name: 저장된 공시 목록 가져오기 (이미 본 공시는 다시 요청하지 않기 위해)
+        working-directory: app
+        run: |
+          if git fetch --depth=1 origin "$DATA_BRANCH" 2>/dev/null; then
+            git show "origin/$DATA_BRANCH:$STATE_PATH" > ../known.json 2>/dev/null || rm -f ../known.json
+          fi
+
       - name: KIND 오늘의 공시 조회
         id: fetch
         continue-on-error: true
-        run: python app/kind_collector.py fetch --out fetched.json --debug-dir debug
+        run: python app/kind_collector.py fetch --out fetched.json --debug-dir debug --known known.json
 
       - name: data 브랜치에 결과 저장
         working-directory: app

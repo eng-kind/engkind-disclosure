@@ -1,5 +1,5 @@
 {
- "last_run": "2026-12-12T10:00:51+09:00",
+ "last_run": "2026-12-12T10:10:45+09:00",
  "ok": false,
  "dates": [
   "2026-12-11",
@@ -10,5 +10,5 @@
  "message": "KIND가 공시목록 대신 다른 화면을 보냈습니다 (차단·점검 화면일 수 있음)",
  "http_status": 200,
  "last_success": "2026-12-12T09:10:40+09:00",
- "consecutive_failures": 5
+ "consecutive_failures": 6
 }

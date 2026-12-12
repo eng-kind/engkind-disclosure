@@ -1,5 +1,5 @@
 {
- "last_run": "2026-12-12T19:20:49+09:00",
+ "last_run": "2026-12-12T19:30:52+09:00",
  "ok": false,
  "dates": [
   "2026-12-12"
@@ -9,5 +9,5 @@
  "message": "KIND가 접속을 거부했습니다 (HTTP 403)",
  "http_status": 403,
  "last_success": "2026-12-12T19:10:39+09:00",
- "consecutive_failures": 1
+ "consecutive_failures": 2
 }
